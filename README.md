@@ -16,4 +16,4 @@ No API key is stored anywhere in this repository.
 
 Not investment advice: the tool presents rankings, evidence and trade-offs, never buy/sell calls.
 
-Status: under construction (skills 1-2 of 7 done).
+Status: under construction (skills 1-3 of 7 done).
