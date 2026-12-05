@@ -81,5 +81,5 @@ backtest cache key includes every model file.
 **D34 - Renaming (5 Dec 2026, Léo's request).** Plugin `sp500-future-perf` -> `sp500-outlook`, slash
 command `/sp500-outlook`; skills renamed to short names: data, macro, ranking, track-record, news,
 report, verify (orchestrator: sp500-outlook). The old independent "sp500-outlook" plugin must be
-uninstalled before installing this one (same name). GitHub repo name unchanged. Rerun after renaming:
+uninstalled before installing this one (same name). GitHub repo renamed to leofabien/sp500-outlook by Léo. Rerun after renaming:
 same numbers, PASS 29/0/0.
