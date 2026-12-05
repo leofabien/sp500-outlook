@@ -54,7 +54,7 @@ def main() -> None:
     seen = set()
     for it in items:
         err = validate(it, req)
-        key = (it.get("url"), it.get("sector"))
+        key = (it.get("url") or it.get("twelve_data_id"), it.get("sector"))
         if not err and key in seen:
             err = "duplicate"
         (rejected if err else accepted).append({**it, **({"rejected_reason": err} if err else {})})
