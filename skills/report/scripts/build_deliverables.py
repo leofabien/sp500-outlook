@@ -84,6 +84,19 @@ def versions_table(bt: dict) -> list[dict]:
     return rows
 
 
+def universe_caveat(bt: dict | None) -> str:
+    """Survivorship caveat that matches the universe the backtest actually used (D35)."""
+    if bt and bt.get("universe_mode") == "historical_membership":
+        cov = bt.get("removed_names_coverage") or {}
+        used, removed = cov.get("used_in_backtest"), cov.get("removed_since_2015")
+        part = (f"{used} of the {removed} companies removed since 2015 are included"
+                if used is not None and removed else "companies removed since 2015 are included only")
+        return ("Backtest universe = S&P 500 members at each formation date, rebuilt from the Wikipedia change log; "
+                f"{part} (those with Yahoo prices and SEC filings before removal), so some survivorship bias remains.")
+    return ("Backtest universe = current S&P 500 members that were already in the index at each date; companies "
+            "removed since then are missing (residual survivorship bias).")
+
+
 def is_forecast(bt: dict | None) -> bool:
     """D31: call names 'expected outperformers' only if the 12-month IC is significant (t >= 2)."""
     return bool(bt) and bt["variants"]["A_full"]["ic"] > 0 and bt["variants"]["A_full"]["ic_t_nw"] >= 2
@@ -115,8 +128,7 @@ def key_figures(d: dict) -> dict:
                     "bottom_decile_sector_mix": rs["bottom_decile_sector_mix"]},
         "backtest": None, "news": None, "verification": None,
         "caveats": [
-            "Backtest universe = current S&P 500 members that were already in the index at each date; companies "
-            "removed since then are missing (residual survivorship bias).",
+            universe_caveat(bt),
             "Deciles are equal-weighted while SPY is cap-weighted; RSP (equal-weight S&P 500) isolates the size effect.",
             "Fundamentals are point-in-time from SEC filings; some companies have stale or missing filings "
             f"({len(m.get('revenue_period_older_than_200d', []))} with revenue older than 200 days, "

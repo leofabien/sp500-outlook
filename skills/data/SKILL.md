@@ -49,7 +49,9 @@ Never type or estimate a price or an accounting figure yourself.
 ## What the data rules guarantee (explain if asked)
 - **Point-in-time:** a SEC figure becomes usable on the first business day after its filing date;
   the first-reported value is kept (later restatements are ignored).
-- **TTM:** fiscal-year value at year ends, otherwise the sum of the last four quarters (Q4 = FY - 9M).
+- **TTM:** fiscal-year value at year ends, otherwise the sum of the last four quarters; a quarter that is
+  not reported directly is derived from cumulative periods with the same start (Q4 = FY - 9M, Q3 = 9M - H1,
+  Q2 = H1 - Q1, and stub years after a merger or fiscal-year change).
 - **Staleness:** a figure whose period ended more than 18 months before `as_of` is not used.
 - **Market cap** = shares known at the date x raw (split-undone) price at the date.
 - **Universe:** current S&P 500 members, one share class per company (GOOGL, FOXA, NWSA), for

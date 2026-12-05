@@ -12,7 +12,8 @@ Key rules (the reason this module exists):
 - Several XBRL concepts can describe the same item (companies switched names over the years);
   per period we take the earliest-filed value across aliases, ties broken by alias priority.
 - Flows are converted to trailing twelve months (TTM): the fiscal-year value at year ends, and the
-  sum of the last four discrete quarters otherwise. Q4 is derived as FY minus nine-month YTD.
+  sum of the last four discrete quarters otherwise. Missing quarters are derived by differencing
+  cumulative periods with the same start (FY - 9M, 9M - H1, H1 - Q1, stub years after a merger).
 """
 from __future__ import annotations
 
@@ -26,7 +27,8 @@ FLOW_ITEMS = {
                 "RevenuesNetOfInterestExpense"],
     "gross_profit": ["GrossProfit"],
     "cost_of_revenue": ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
-    "net_income": ["NetIncomeLoss", "ProfitLoss"],
+    # D35: some filers (e.g. BKNG) tag 10-K/10-Q net income only as "available to common"; last in priority
+    "net_income": ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
     "cfo": ["NetCashProvidedByUsedInOperatingActivities"],
     "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
     "shares_diluted": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
@@ -56,17 +58,21 @@ def _pick_first_reported(df: pd.DataFrame, aliases: list[str], keys: list[str]) 
 def _quarters(flow: pd.DataFrame) -> pd.DataFrame:
     """Discrete quarterly values (ticker, end, value, filed) incl. derived Q4."""
     q = flow[flow["dur"].between(80, 100)][["ticker", "start", "end", "value", "filed"]]
-    fy = flow[flow["dur"].between(350, 380)]
-    ytd9 = flow[flow["dur"].between(260, 285)]
-    # Q4 = FY - 9M YTD (same fiscal-year start, within 7 days)
-    m = fy.merge(ytd9, on="ticker", suffixes=("", "_9m"))
-    m = m[(m["start"] - m["start_9m"]).abs().dt.days <= 7]
-    m = m[(m["end"] - m["end_9m"]).dt.days.between(80, 100)]
-    q4 = pd.DataFrame({
-        "ticker": m["ticker"], "start": m["end_9m"] + pd.Timedelta(days=1), "end": m["end"],
-        "value": m["value"] - m["value_9m"], "filed": m[["filed", "filed_9m"]].max(axis=1),
+    # D35: a quarter = longer cumulative period minus a shorter one with the same start (within 7 days)
+    # whose end is 80-100 days earlier: FY - 9M (Q4), 9M - H1, H1 - Q1, and stub years after a merger
+    # or fiscal-year change (e.g. 8 Aug-31 Dec minus 8 Aug-30 Sep). Filed = the later of the two filings.
+    cum = flow[flow["dur"].between(110, 380)]
+    short = flow[flow["dur"].between(20, 290)]
+    m = cum.merge(short, on="ticker", suffixes=("", "_s"))
+    m = m[(m["start"] - m["start_s"]).abs().dt.days <= 7]
+    m = m[(m["end"] - m["end_s"]).dt.days.between(80, 100)]
+    derived = pd.DataFrame({
+        "ticker": m["ticker"], "start": m["end_s"] + pd.Timedelta(days=1), "end": m["end"],
+        "value": m["value"] - m["value_s"], "filed": m[["filed", "filed_s"]].max(axis=1),
     })
-    allq = pd.concat([q, q4], ignore_index=True).sort_values("filed")
+    # reported quarters win over derived ones filed the same day
+    allq = pd.concat([q.assign(src=0), derived.assign(src=1)], ignore_index=True) \
+        .sort_values(["filed", "src"], kind="stable").drop(columns="src")
     # a quarter ending within 7 days of another is the same quarter
     allq["end_key"] = allq["end"].dt.to_period("M")
     return allq.drop_duplicates(["ticker", "end_key"], keep="first").drop(columns="end_key")

@@ -1,6 +1,6 @@
 {
   "name": "sp500-outlook",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "For a portfolio manager: ranks S&P 500 stocks vs SPY on 13 point-in-time fundamental and technical factors (FRED macro shown as context), backtests the ranking since 2015 on the historical index membership, optionally adds a sourced sector-news brief, verifies every output, and delivers a dashboard, an Excel workbook and a PM memo. Not investment advice.",
   "author": {
     "name": "Team 3 - Intro to Fintech and Analytical Finance, John Carroll University (Leo Fabien)"

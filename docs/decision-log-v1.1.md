@@ -83,3 +83,26 @@ command `/sp500-outlook`; skills renamed to short names: data, macro, ranking, t
 report, verify (orchestrator: sp500-outlook). The old independent "sp500-outlook" plugin must be
 uninstalled before installing this one (same name). GitHub repo renamed to leofabien/sp500-outlook by Léo. Rerun after renaming:
 same numbers, PASS 29/0/0.
+
+**D35 - Data-handling fixes, version 1.1.1 (5 Dec 2026, Léo's request).** Three stocks were not scored on
+4 Dec 2026 (coverage below 60%) because of data handling, not because of the model:
+- *SKYD* (Skydance merger, Aug 2025): the successor's first "fiscal year" is a stub (8 Aug-31 Dec 2025), so
+  the old rule Q4 = FY (350-380 days) - 9M could not build the missing quarter and no TTM existed.
+  Rule now: any quarter not reported directly = a cumulative period (110-380 days) minus a shorter one with
+  the same start (within 7 days) ending 80-100 days earlier (FY - 9M, 9M - H1, H1 - Q1, stub years);
+  filed = the later of the two filings, and a reported quarter beats a derived one filed the same day.
+  The tie-break also fixes a side effect of the old code: when a 10-K reported Q4 directly, an unstable
+  sort could keep FY - 9M instead, mixing restated and first-reported figures (e.g. LII Q4 2025 net income
+  162.1 M -> reported 142.5 M). Rule written before the rerun; weights and factors unchanged.
+- *BKNG*: net income in its 10-K/10-Q is tagged `NetIncomeLossAvailableToCommonStockholdersBasic`
+  (`NetIncomeLoss` only appears in proxy statements). Added as the last net-income alias; the data repo
+  now downloads that concept.
+- *XOM*: ExxonMobil moved to a new SEC registrant (CIK 2115436, first 10-Q for Q2 2026); its history stays
+  under CIK 34088. The data repo now fetches predecessor CIKs (`PREDECESSOR_CIKS`) and lists tickers with
+  less than 3 years of filings (`short_history_tickers`) so future cases are spotted.
+- Report: the survivorship caveat now matches the universe the backtest used (historical membership,
+  removed names included / total), instead of the v1.0 text.
+
+Rerun on data commit 4883896 (before the data-repo refresh, so BKNG and XOM are still unscored there):
+493/495 scored (SKYD now scored); backtest A 12m IC +0.011 (t +0.5), spread -3.0%/yr (t -1.0), top vs RSP
+-0.7%/yr: unchanged conclusion, no reliable edge. Verification PASS 27/0/0 (without --with-news).
