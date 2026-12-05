@@ -1,5 +1,6 @@
 ---
-description: Rank S&P 500 stocks vs SPY for the next 12 months
+name: sp500-future-perf
+description: Runs the full sp500-future-perf workflow for a portfolio manager - ranks all S&P 500 stocks vs SPY for the next 12 months (point-in-time fundamentals, technical factors, FRED macro overlay), backtests the ranking, adds a sourced sector-news brief, verifies every output and publishes a dashboard, an Excel workbook and a PM memo. Use it when the user types /sp500-future-perf (optionally with a date) or asks which S&P 500 stocks may outperform or underperform SPY next year.
 argument-hint: "[YYYY-MM-DD | latest]"
 ---
 

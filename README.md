@@ -25,7 +25,7 @@ verification report. Nothing is published if verification fails.
 | 6 | `pm-deliverables` | key_figures.json -> dashboard, Excel, memo |
 | 7 | `results-verifier` | 28 independent PASS / WARN / FAIL checks before publishing |
 
-The slash command is `commands/sp500-future-perf.md`. Shared Python code is in `lib/sp500fp/`
+The slash command is the orchestrator skill `skills/sp500-future-perf/` (invoked as `/sp500-future-perf`). Shared Python code is in `lib/sp500fp/`
 (point-in-time fundamentals, factor model, pre-registered weights). Each skill folder has a
 `SKILL.md` (instructions for Claude) and a `README.md` (for humans).
 
