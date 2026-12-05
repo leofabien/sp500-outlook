@@ -1,7 +1,8 @@
 # Plain Claude vs the sp500-future-perf plugin (requirement 7)
 
 **Question asked to both (5 Dec 2026):** "What stocks in the S&P 500 will outperform and underperform next year?"
-Plain Claude: new chat, no project, no plugin. Plugin: `/sp500-future-perf` run by Léo in his Claude app
+Plain Claude: new chat, no project, no plugin; it ran a deep web research of **16 minutes, reading 306
+sources** (77 cited in the answer). Plugin: `/sp500-future-perf` run by Léo in his Claude app
 (data commit 097eb52, verification PASS 29/29).
 
 ## What plain Claude produced
@@ -10,7 +11,7 @@ A well-written synthesis of late-2026 Wall Street outlooks: 14 strategist index 
 section on how unreliable such forecasts are, with 77 web sources. It is a good answer to the question
 "what does Wall Street think?".
 
-## Scorecard (same 14 criteria for both)
+## Scorecard (same criteria for both)
 | # | Criterion | Plain Claude | Plugin |
 |---|---|---|---|
 | 1 | Measurable definition of "outperform" | No (no horizon/benchmark defined for the stock calls) | Yes: 12-month total return vs SPY total return |
@@ -26,7 +27,8 @@ section on how unreliable such forecasts are, with 77 web sources. It is a good 
 | 11 | Reproducibility | Depends on what search returns that day | Same data commit + code = same ranking |
 | 12 | Deliverable | One long text answer | Dashboard artifact, Excel (11 sheets), PM memo |
 | 13 | Honesty and compliance | Good caveats; uses "Buy/Sell" ratings language from brokers | States the model has no proven edge; no buy/sell wording (checked) |
-| 14 | Unique strengths | Forward-looking information (analyst targets, catalysts such as the GTA VI launch, consensus EPS) | Systematic, checkable, full-index, measured reliability |
+| 14 | Time | 16 minutes, 306 sources read | About 2-3 minutes (backtest cached), same output every run |
+| 15 | Unique strengths | Forward-looking information (analyst targets, catalysts such as the GTA VI launch, consensus EPS) | Systematic, checkable, full-index, measured reliability |
 
 ## Checking plain Claude's claims against our data
 | Claim in the plain Claude answer | Our data | Verdict |
@@ -50,7 +52,7 @@ These disagreements are the most useful output for a PM: two independent methods
 directions mark the names that deserve a closer look.
 
 ## Fair conclusion for the presentation
-- Plain Claude answers "what does Wall Street think?" quickly and well, with context our model does not
+- Plain Claude answers "what does Wall Street think?" well (after 16 minutes and 306 sources), with context our model does not
   have (analyst targets, product catalysts, policy news).
 - It does not answer the question in a checkable way: no definition, no full universe, no test of its own
   reliability, no verification, not reproducible, and a few factual slips (Moderna's gain, non-members).
