@@ -7,7 +7,7 @@ description: Builds the portfolio-manager outputs of the sp500-future-perf workf
 
 Step 6 of `/sp500-future-perf`. Every figure in the deliverables is written by code from
 `key_figures.json`; never type or retype a number into the memo or the dashboard yourself.
-Use "expected outperformer / underperformer", never "buy" or "sell". Keep the disclaimer.
+Say "top-ranked / bottom-ranked"; the script writes "expected outperformer / underperformer" only when the backtest 12-month IC has t >= 2. Never "buy" or "sell". Keep the disclaimer.
 
 ## Steps
 
@@ -41,7 +41,7 @@ Use "expected outperformer / underperformer", never "buy" or "sell". Keep the di
 ## What is in each deliverable
 - **Dashboard** (self-contained HTML, Chart.js embedded so it works offline, light/dark mode):
   KPI tiles, the reliability callout, top and bottom deciles with drivers, sector mix chart (+ table),
-  macro stress history, backtest by year, single-factor ICs, the 4 variants, the sector news box,
+  macro stress history, backtest by year, single-factor ICs, the 1/3/12-month horizons, v1.0 vs v1.1 side by side, the 4 variants, the sector news box,
   method and caveats.
 - **Excel**: About, Ranking (all stocks), Top decile, Bottom decile, Factors (raw + z), Backtest
   summary, Backtest by year, Macro, Macro history, Sector news, Verification.

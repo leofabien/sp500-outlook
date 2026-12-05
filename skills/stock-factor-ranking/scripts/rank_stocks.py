@@ -18,13 +18,13 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-from sp500fp.factors import BLOCKS, FACTORS, score_universe  # noqa: E402
+from sp500fp.factors import BLOCKS, FACTORS, peer_group, score_universe  # noqa: E402
 from sp500fp.io import gate, now_utc, read_json, write_json  # noqa: E402
 
 LABELS = {
     "earnings_yield": "earnings yield", "fcf_yield": "FCF yield", "book_to_market": "book-to-market",
     "roe": "ROE", "gross_profitability": "gross profitability / ROA", "leverage": "low leverage",
-    "accruals": "low accruals", "revenue_growth": "revenue growth", "delta_roa": "improving ROA",
+    "accruals": "low accruals", "revenue_growth": "revenue growth", "delta_roa": "improving ROA", "earnings_surprise": "earnings surprise",
     "momentum_12_1": "12-1 momentum", "volatility_12m": "low volatility", "trend_200d": "trend vs 200d",
 }
 
@@ -54,7 +54,7 @@ def main() -> None:
     f, z, r = score_universe(as_of, uni, prices_tr, prices_raw, pit, weights)
     info = uni.set_index("ticker")[["name", "sector", "sub_industry", "is_financial"]]
 
-    factors = info.join(f).join(z.add_prefix("z_"))
+    factors = info.join(peer_group(uni).rename("peer_group")).join(f).join(z.add_prefix("z_"))
     factors.index.name = "ticker"
     factors.to_csv(run / "factors.csv", float_format="%.6g")
 

@@ -26,6 +26,7 @@ FACTORS = {
     "accruals": ("quality", -1),
     "revenue_growth": ("growth", +1),
     "delta_roa": ("growth", +1),
+    "earnings_surprise": ("growth", +1),      # v1.1: same quarter YoY change in net income / assets
     "momentum_12_1": ("momentum", +1),
     "volatility_12m": ("low_vol", -1),
     "trend_200d": ("trend", +1),
@@ -33,7 +34,7 @@ FACTORS = {
 BLOCKS = ["value", "quality", "growth", "momentum", "low_vol", "trend"]
 FUNDAMENTAL_BLOCKS = ["value", "quality", "growth"]
 TECHNICAL_BLOCKS = ["momentum", "low_vol", "trend"]
-EXCLUDED_FOR_FINANCIALS = {"leverage", "fcf_yield"}
+EXCLUDED_FOR_FINANCIALS = {"leverage", "fcf_yield", "accruals"}  # v1.1: accruals added
 MIN_COVERAGE = 0.60
 
 
@@ -71,6 +72,9 @@ def raw_factors(t: pd.Timestamp, uni: pd.DataFrame, prices_tr: pd.DataFrame,
     f["revenue_growth"] = _safe_div(snap["revenue"], rev_prev.where(rev_prev > 0)) - 1
     roa_prev = _safe_div(snap.get("net_income_prev"), snap.get("assets_prev"))
     f["delta_roa"] = roa - roa_prev
+    niq, niq_prev = snap.get("net_income_q"), snap.get("net_income_q_prev")
+    f["earnings_surprise"] = _safe_div(niq - niq_prev, snap["assets"]) if niq is not None and niq_prev is not None \
+        else np.nan
     # technical (total-return prices up to t)
     px = prices_tr.loc[:t].reindex(columns=u["yahoo_ticker"])
     px.columns = u.index
@@ -91,8 +95,16 @@ def raw_factors(t: pd.Timestamp, uni: pd.DataFrame, prices_tr: pd.DataFrame,
     return f.replace([np.inf, -np.inf], np.nan)
 
 
+def peer_group(elig: pd.DataFrame) -> pd.Series:
+    """v1.1: GICS sector, with balance-sheet financials (banks, insurers...) as their own peer group,
+    so a bank's ROA is never compared with a payment network's gross profitability."""
+    u = elig.set_index("ticker")
+    fin = u["is_financial"].astype(bool)
+    return u["sector"].where(~fin, u["sector"] + " (balance-sheet)")
+
+
 def standardize(f: pd.DataFrame, sector: pd.Series) -> pd.DataFrame:
-    """Winsorize (2.5/97.5) then z-score within sector, signed so that higher = better."""
+    """Winsorize (2.5/97.5) then z-score within peer group, signed so that higher = better."""
     z = pd.DataFrame(index=f.index)
     for c, (_, sign) in FACTORS.items():
         x = f[c]
@@ -157,8 +169,8 @@ def rank_deciles(comp: pd.DataFrame) -> pd.DataFrame:
     s = r["composite"]
     r["rank"] = s.rank(ascending=False, method="first")
     r["decile"] = np.ceil(s.rank(pct=True, method="first") * 10).clip(1, 10)  # 10 = best
-    r["label"] = np.select([r["decile"] == 10, r["decile"] == 1], ["Expected outperformer", "Expected underperformer"],
-                           default="Neutral")
+    r["label"] = np.select([r["decile"] == 10, r["decile"] == 1], ["Top-ranked (decile 10)", "Bottom-ranked (decile 1)"],
+                           default="Middle")
     r.loc[s.isna(), "label"] = "Not scored"
     return r
 
@@ -171,8 +183,7 @@ def score_universe(t, uni, prices_tr, prices_raw, pit, block_weights, blocks=Non
     ok = hist.iloc[-1].notna().values & (hist.notna().sum().values >= 253)
     elig = uni[ok].copy()
     f = raw_factors(t, elig, prices_tr, prices_raw, pit)
-    sector = elig.set_index("ticker")["sector"]
-    z = standardize(f, sector)
+    z = standardize(f, peer_group(elig))
     comp = composite(z, block_weights, blocks, elig.set_index("ticker")["is_financial"])
     ranking = rank_deciles(comp)
     return f, z, ranking

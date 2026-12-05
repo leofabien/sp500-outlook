@@ -27,9 +27,10 @@ from sp500fp.weights import W_NORMAL, W_STRESS  # noqa: E402  (pre-registered co
 CHECKS: list[dict] = []
 BLOCK_OF = {"earnings_yield": "value", "fcf_yield": "value", "book_to_market": "value", "roe": "quality",
             "gross_profitability": "quality", "leverage": "quality", "accruals": "quality",
-            "revenue_growth": "growth", "delta_roa": "growth", "momentum_12_1": "momentum",
+            "revenue_growth": "growth", "delta_roa": "growth", "earnings_surprise": "growth", "momentum_12_1": "momentum",
             "volatility_12m": "low_vol", "trend_200d": "trend"}
-FIN_EXCLUDED = {"leverage", "fcf_yield"}
+FIN_EXCLUDED = {"leverage", "fcf_yield", "accruals"}
+CACHE = Path("cache")
 
 
 def add(area: str, check: str, status: str, detail: str) -> None:
@@ -89,7 +90,7 @@ def check_prices(run: Path, man: dict) -> None:
     gap_div = tr_ret - px_ret
     add("data", "SPY total return includes dividends", "PASS" if 0.002 < gap_div < 0.04 else "FAIL",
         f"SPY 12m total return {tr_ret:.2%} vs price return {px_ret:.2%} (dividend effect {gap_div:+.2%})")
-    fred = pd.read_csv(Path("cache") / man["data_commit_sha"] / "fred_daily.csv", index_col=0, parse_dates=True)["SP500"].dropna()
+    fred = pd.read_csv(CACHE / man["data_commit_sha"] / "fred_daily.csv", index_col=0, parse_dates=True)["SP500"].dropna()
     f1 = fred.index[fred.index <= t1].max()
     f0 = fred.index[fred.index <= f1 - pd.Timedelta(days=365)].max()
     idx_ret = fred.loc[f1] / fred.loc[f0] - 1
@@ -113,6 +114,8 @@ def check_macro(run: Path, man: dict) -> dict:
            "sahm_rule": int(i["sahm_value"] >= 0.5)}
     s = sum(sig.values()) / 3
     w = {k: (1 - s) * W_NORMAL[k] + s * W_STRESS[k] for k in W_NORMAL}
+    if mac.get("macro_in_score") is False:  # D29: macro is context only, the ranking uses the normal weights
+        w = dict(W_NORMAL)
     ok = sig == mac["signals"] and abs(s - mac["stress_score_s"]) < 1e-3 and \
         all(abs(w[k] - mac["weights_applied"][k]) < 1e-6 for k in w)
     add("macro", "signals, s and weights recomputed", "PASS" if ok else "FAIL",
@@ -139,7 +142,7 @@ def check_ranking(run: Path, man: dict, mac: dict) -> None:
     sizes = sc["decile"].value_counts()
     sizes_ok = len(sizes) == 10 and sizes.max() - sizes.min() <= 1
     order_ok = (sc.sort_values("rank")["composite"].diff().dropna() <= 1e-12).all()
-    lab = np.select([sc["decile"] == 10, sc["decile"] == 1], ["Expected outperformer", "Expected underperformer"], "Neutral")
+    lab = np.select([sc["decile"] == 10, sc["decile"] == 1], ["Top-ranked (decile 10)", "Bottom-ranked (decile 1)"], "Middle")
     labels_ok = (lab == sc["label"]).all()
     add("ranking", "ranks, deciles and labels consistent", "PASS" if ranks_ok and sizes_ok and order_ok and labels_ok else "FAIL",
         f"{n} scored, ranks 1..{n} unique={ranks_ok}, decile sizes {sizes.min()}-{sizes.max()}, "
@@ -167,12 +170,12 @@ def check_ranking(run: Path, man: dict, mac: dict) -> None:
     zc = [c for c in f.columns if c.startswith("z_")]
     worst, cells = 0.0, 0
     for c in zc:
-        g = f.groupby("sector")[c].agg(["mean", "count"])
+        g = f.groupby("peer_group" if "peer_group" in f.columns else "sector")[c].agg(["mean", "count"])
         g = g[g["count"] >= 5]  # smaller cells use the cross-sectional z-score by design
         cells += len(g)
         worst = max(worst, float(g["mean"].abs().max()))
     add("ranking", "sector neutrality of z-scores", "PASS" if worst < 0.15 else "WARN",
-        f"largest |mean z| within a sector = {worst:.3f} over {cells} sector x factor cells with >= 5 stocks "
+        f"largest |mean z| within a peer group = {worst:.3f} over {cells} peer-group x factor cells with >= 5 stocks "
         "(winsorizing and the +/-3 cap move it slightly off 0)")
     mc = sc["market_cap"].dropna()
     add("ranking", "plausible market caps", "PASS" if mc.min() > 5e8 and mc.max() < 2e13 else "FAIL",
@@ -216,7 +219,10 @@ def check_backtest(run: Path, man: dict) -> None:
 def check_news(run: Path, man: dict) -> None:
     p = run / "news_brief.json"
     if not p.exists():
-        add("news", "sector news brief", "WARN" if man.get("mode") == "latest" else "PASS", "no news brief in this run")
+        if not man.get("news_requested"):
+            add("news", "sector news brief", "PASS", "not requested for this run (--with-news not set)")
+        else:
+            add("news", "sector news brief", "FAIL", "requested with --with-news but news_brief.json is missing")
         return
     nb = read_json(p)
     s0, s1 = pd.Timestamp(nb["window"]["start"]), pd.Timestamp(nb["window"]["end"]) + pd.Timedelta(days=1)
@@ -282,14 +288,16 @@ def check_deliverables(run: Path, man: dict) -> None:
     mism = []
     if kf.get("backtest"):
         a = kf["backtest"]["variants"]["A_full"]
-        mm = re.search(r"hit rate ([\d.]+)% vs base rate ([\d.]+)%, spread ([+-][\d.]+)%/yr, IC ([+-][\d.]+)", memo)
+        mm = re.search(r"IC ([+-][\d.]+) \(t ([+-][\d.]+)\), spread ([+-][\d.]+)%/yr, top decile vs RSP ([+-][\d.]+)%/yr, "
+                       r"hit rate vs RSP ([\d.]+)% vs base rate ([\d.]+)%", memo)
         if not mm:
             mism.append("reliability line not found")
         else:
-            want = [f"{a['hit_top'] * 100:.1f}", f"{a['base_rate'] * 100:.1f}", f"{a['spread'] * 100:+.1f}", f"{a['ic']:+.3f}"]
+            want = [f"{a['ic']:+.3f}", f"{a['ic_t_nw']:+.1f}", f"{a['spread'] * 100:+.1f}", f"{a['excess_top_vs_rsp'] * 100:+.1f}",
+                    f"{a['hit_top_rsp'] * 100:.1f}", f"{a['base_rate_rsp'] * 100:.1f}"]
             mism += [f"bottom line {g} vs {w}" for g, w in zip(mm.groups(), want) if g != w]
         names = {"A full model": "A_full", "B fundamentals only": "B_fundamental_only",
-                 "C technical only": "C_technical_only", "D no macro overlay": "D_no_macro"}
+                 "C technical only": "C_technical_only", "D no macro overlay": "D_no_macro", "D with macro overlay": "D_with_macro"}
         for row in re.findall(r"^\| ([ABCD] [^|]+) \| ([\d.]+)% \| ([\d.]+)% \| ([+-][\d.]+)% \(([+-][\d.]+)\) \| ([+-][\d.]+)% \| ([+-][\d.]+) \|", memo, re.M):
             v = kf["backtest"]["variants"][names[row[0].strip()]]
             want = [f"{v['hit_top'] * 100:.1f}", f"{v['base_rate'] * 100:.1f}", f"{v['lift_top'] * 100:+.1f}",
@@ -349,7 +357,11 @@ def check_secrets(run: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
-    run = Path(ap.parse_args().run)
+    ap.add_argument("--cache", default="cache")
+    args = ap.parse_args()
+    global CACHE
+    CACHE = Path(args.cache)
+    run = Path(args.run)
     man = read_json(run / "data_manifest.json")
     check_data(run, man)
     check_prices(run, man)

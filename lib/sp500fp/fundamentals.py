@@ -124,6 +124,9 @@ def build_pit(facts: pd.DataFrame) -> pd.DataFrame:
         else:
             s = _ttm(flow)
         parts.append(s.assign(item=item))
+        if item == "net_income":  # v1.1: discrete quarters too (earnings surprise = same quarter YoY)
+            q = _quarters(flow)[["ticker", "end", "value", "filed"]]
+            parts.append(q.assign(item="net_income_q"))
     for item, aliases in STOCK_ITEMS.items():
         inst = _pick_first_reported(f[f["dur"].isna()], aliases, ["ticker", "end"])
         if inst.empty:

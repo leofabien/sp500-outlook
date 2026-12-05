@@ -53,3 +53,27 @@ too slow for the demo).
 **D33 - Robustness fixes, version 1.1.0.** `--cache` argument in verify.py; "current GICS sectors
 applied to past dates" caveat; README section on data-repo dependency and `--sha` reproduction;
 backtest cache key includes every model file.
+
+
+## Results of the v1.1 rerun (5 Dec 2026, about 17:30 ET; data commit 4883896)
+
+- **No. 2 historical membership (done inside the 2 h box):** the change log moved to the Wikipedia page
+  "Historical components of the S&P 500" (table id `changes`, 414 changes since 1976). Rebuilt
+  membership has 501-506 names at every date checked, so the log is complete enough for 2015-2026.
+  247 companies were removed since 2015: 111 still have Yahoo prices, 90 pass the ticker-reuse guard
+  (prices and SEC filings in the year before removal) and are used, about 41 per formation date
+  (max 60). Universe at Jan 2015: 386 names vs 314 in v1.0.
+- **Backtest A (12m):** IC +0.012 (t +0.5), spread -2.9%/yr (t -0.9), top vs RSP -0.7%/yr, top vs SPY
+  -3.6%/yr, hit vs RSP 46.8% vs base 48.3%. Still no reliable edge.
+- **Isolation run (v1.1 model on the v1.0 universe):** IC -0.028, spread -7.0%/yr: the model changes
+  are roughly neutral; the improvement comes from correcting survivorship bias. Low volatility, the
+  main drag in v1.0, now has a slightly positive single-factor IC (+0.031, t +0.8): in v1.0, the
+  surviving names were the ones that had rallied, which penalized calm stocks.
+- **Macro rule D29 applied:** macro-on minus macro-off = -0.6 pt/yr spread and -0.005 IC, below the
+  thresholds, so `MACRO_IN_SCORE = False`: the stress score is context only and variant D now shows
+  the model with the overlay switched on.
+- **Labels D31:** 12m IC t = 0.5 < 2, so the deliverables say "Top-ranked / Bottom-ranked".
+- **Earnings surprise D27:** coverage 99.4%; Spearman correlation with delta_roa 0.56 today; single-factor IC
+  +0.000 (t 0.0). Kept (decided in advance), flagged as adding little.
+- **Horizons D25:** IC 1m +0.002 (t 0.2), 3m +0.005 (t 0.3), 12m +0.012 (t 0.5): no horizon works better.
+- **Verification:** PASS 29/0/0 on the full run with --with-news.

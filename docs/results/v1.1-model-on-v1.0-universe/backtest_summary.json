@@ -1,0 +1,234 @@
+{
+  "skill": "ranking-backtest",
+  "model_version": "1.1",
+  "generated_at_utc": "2026-12-05T22:01:23Z",
+  "as_of": "2026-12-04",
+  "data_commit_sha": "4883896c6c5f14f6708406b0803957c36058be99",
+  "cache_key": "008ca9833433e501",
+  "universe_mode": "current_members_already_in_index",
+  "removed_names_used": {
+    "avg_per_date": 0.0,
+    "max": 0
+  },
+  "removed_names_coverage": {
+    "removed_since_2015": 247,
+    "with_prices": 111,
+    "dropped_by_reuse_guard": {
+      "NE": "only 0 prices in the year before removal (ticker reuse?)",
+      "POM": "only 0 prices in the year before removal (ticker reuse?)",
+      "ADT": "only 0 prices in the year before removal (ticker reuse?)",
+      "TE": "only 0 prices in the year before removal (ticker reuse?)",
+      "SE": "only 0 prices in the year before removal (ticker reuse?)",
+      "NAVI": "no SEC filing in the 18 months before removal (ticker reuse?)",
+      "APC": "only 0 prices in the year before removal (ticker reuse?)",
+      "STI": "only 0 prices in the year before removal (ticker reuse?)",
+      "VNT": "only 123 prices in the year before removal (ticker reuse?)",
+      "MBC": "only 7 prices in the year before removal (ticker reuse?)",
+      "AMTM": "only 64 prices in the year before removal (ticker reuse?)",
+      "SOLS": "only 45 prices in the year before removal (ticker reuse?)"
+    },
+    "used_in_backtest": 90,
+    "share_used": 0.364,
+    "n_changes": 414
+  },
+  "period": {
+    "first_formation": "2015-01-30",
+    "last_formation": "2025-11-28",
+    "last_forward_end": "2026-12-01",
+    "horizon_trading_days": 252
+  },
+  "variants": {
+    "A_full": {
+      "n_formations": 131,
+      "avg_stocks": 386.0,
+      "base_rate": 0.4594,
+      "hit_top": 0.4364,
+      "lift_top": -0.023,
+      "lift_top_t_nw": -1.28,
+      "base_rate_rsp": 0.5113,
+      "hit_top_rsp": 0.4876,
+      "lift_top_rsp": -0.0237,
+      "lift_top_rsp_t_nw": -1.32,
+      "hit_bottom": 0.5114,
+      "lift_bottom": -0.0292,
+      "spread": -0.0702,
+      "spread_t_nw": -2.54,
+      "excess_top_vs_spy": -0.0263,
+      "excess_top_vs_spy_t_nw": -2.07,
+      "excess_top_vs_rsp": 0.0031,
+      "excess_top_vs_rsp_t_nw": 0.23,
+      "ic": -0.0277,
+      "ic_t_nw": -1.26,
+      "share_months_spread_positive": 0.29,
+      "years_spread_positive": "2/10",
+      "years_top_beats_spy": "3/10"
+    },
+    "B_fundamental_only": {
+      "n_formations": 131,
+      "avg_stocks": 376.1,
+      "base_rate": 0.4597,
+      "hit_top": 0.4588,
+      "lift_top": -0.0008,
+      "lift_top_t_nw": -0.05,
+      "base_rate_rsp": 0.5118,
+      "hit_top_rsp": 0.5027,
+      "lift_top_rsp": -0.0091,
+      "lift_top_rsp_t_nw": -0.54,
+      "hit_bottom": 0.5227,
+      "lift_bottom": -0.0176,
+      "spread": -0.0292,
+      "spread_t_nw": -2.69,
+      "excess_top_vs_spy": -0.0093,
+      "excess_top_vs_spy_t_nw": -0.53,
+      "excess_top_vs_rsp": 0.0201,
+      "excess_top_vs_rsp_t_nw": 1.99,
+      "ic": -0.0105,
+      "ic_t_nw": -0.78,
+      "share_months_spread_positive": 0.382,
+      "years_spread_positive": "6/10",
+      "years_top_beats_spy": "5/10"
+    },
+    "C_technical_only": {
+      "n_formations": 131,
+      "avg_stocks": 397.1,
+      "base_rate": 0.4584,
+      "hit_top": 0.4437,
+      "lift_top": -0.0146,
+      "lift_top_t_nw": -0.62,
+      "base_rate_rsp": 0.5096,
+      "hit_top_rsp": 0.5012,
+      "lift_top_rsp": -0.0085,
+      "lift_top_rsp_t_nw": -0.35,
+      "hit_bottom": 0.5157,
+      "lift_bottom": -0.0259,
+      "spread": -0.0634,
+      "spread_t_nw": -1.75,
+      "excess_top_vs_spy": -0.0149,
+      "excess_top_vs_spy_t_nw": -1.04,
+      "excess_top_vs_rsp": 0.0144,
+      "excess_top_vs_rsp_t_nw": 0.72,
+      "ic": -0.0204,
+      "ic_t_nw": -0.69,
+      "share_months_spread_positive": 0.374,
+      "years_spread_positive": "2/10",
+      "years_top_beats_spy": "5/10"
+    },
+    "D_with_macro": {
+      "n_formations": 131,
+      "avg_stocks": 386.0,
+      "base_rate": 0.4594,
+      "hit_top": 0.4346,
+      "lift_top": -0.0248,
+      "lift_top_t_nw": -1.5,
+      "base_rate_rsp": 0.5113,
+      "hit_top_rsp": 0.486,
+      "lift_top_rsp": -0.0253,
+      "lift_top_rsp_t_nw": -1.49,
+      "hit_bottom": 0.5052,
+      "lift_bottom": -0.0354,
+      "spread": -0.08,
+      "spread_t_nw": -2.84,
+      "excess_top_vs_spy": -0.0304,
+      "excess_top_vs_spy_t_nw": -2.21,
+      "excess_top_vs_rsp": -0.001,
+      "excess_top_vs_rsp_t_nw": -0.08,
+      "ic": -0.0345,
+      "ic_t_nw": -1.6,
+      "share_months_spread_positive": 0.244,
+      "years_spread_positive": "2/10",
+      "years_top_beats_spy": "3/10"
+    }
+  },
+  "horizons_variant_A_vs_RSP": {
+    "12m": {
+      "n": 131,
+      "mean_ic": -0.0277,
+      "ic_t_nw": -1.26,
+      "mean_spread_vs_rsp": -0.0702,
+      "share_ic_positive": 0.458
+    },
+    "1m": {
+      "n": 143,
+      "mean_ic": -0.0096,
+      "ic_t_nw": -0.83,
+      "mean_spread_vs_rsp": -0.0042,
+      "share_ic_positive": 0.483
+    },
+    "3m": {
+      "n": 140,
+      "mean_ic": -0.0187,
+      "ic_t_nw": -1.22,
+      "mean_spread_vs_rsp": -0.0135,
+      "share_ic_positive": 0.507
+    }
+  },
+  "macro_rule": {
+    "rule": "macro stays in the score only if macro-on beats macro-off by >= 1 pt/yr spread AND >= 0.01 IC",
+    "macro_in_score": false,
+    "spread_gain_macro_on": -0.0098,
+    "ic_gain_macro_on": -0.0068,
+    "rule_says_keep": false,
+    "consistent": true
+  },
+  "factor_ic_diagnostic": {
+    "earnings_yield": {
+      "mean_ic": -0.008,
+      "t_nw": -0.32
+    },
+    "fcf_yield": {
+      "mean_ic": -0.0016,
+      "t_nw": -0.07
+    },
+    "book_to_market": {
+      "mean_ic": -0.0161,
+      "t_nw": -0.58
+    },
+    "roe": {
+      "mean_ic": -0.0155,
+      "t_nw": -1.0
+    },
+    "gross_profitability": {
+      "mean_ic": 0.0181,
+      "t_nw": 0.61
+    },
+    "leverage": {
+      "mean_ic": -0.0087,
+      "t_nw": -0.51
+    },
+    "accruals": {
+      "mean_ic": 0.0108,
+      "t_nw": 0.76
+    },
+    "revenue_growth": {
+      "mean_ic": -0.0027,
+      "t_nw": -0.15
+    },
+    "delta_roa": {
+      "mean_ic": -0.0111,
+      "t_nw": -1.0
+    },
+    "earnings_surprise": {
+      "mean_ic": -0.0164,
+      "t_nw": -1.36
+    },
+    "momentum_12_1": {
+      "mean_ic": -0.0208,
+      "t_nw": -0.85
+    },
+    "volatility_12m": {
+      "mean_ic": -0.0258,
+      "t_nw": -0.65
+    },
+    "trend_200d": {
+      "mean_ic": -0.017,
+      "t_nw": -0.82
+    }
+  },
+  "notes": [
+    "Weights pre-registered in v1.0; v1.1 changes decided after seeing v1.0 (partly in-sample), see decision log.",
+    "Monthly 12-month windows overlap: t-stats use Newey-West with 11 lags (about 11 independent observations).",
+    "Universe mode: current_members_already_in_index. Stocks that stop trading keep their last price (cash proceeds); a bankruptcy delisting is therefore understated.",
+    "Current GICS sectors applied to past dates; removed companies get a sector from their SEC SIC code.",
+    "Equal-weighted deciles vs cap-weighted SPY: RSP isolates the size effect."
+  ]
+}

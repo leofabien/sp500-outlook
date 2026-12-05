@@ -27,7 +27,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from sp500fp.io import DATA_REPO, RAW_URL, gate, now_utc, read_json, write_json  # noqa: E402
-from sp500fp.weights import W_NORMAL, W_STRESS, blend  # noqa: E402
+from sp500fp.weights import MACRO_IN_SCORE, W_NORMAL, W_STRESS, applied_weights, blend  # noqa: E402
 
 TOL = {"T10Y3M": 0.011, "BAA10Y": 0.011, "SAHMREALTIME": 0.006}  # FRED rounds to 2 decimals
 SP500_REL_TOL = 0.002
@@ -143,13 +143,14 @@ def main() -> None:
                    "baa10y_threshold_mean_plus_1sd_36m": today["baa10y_threshold"],
                    "sahm_value": today["sahm_published"], "sahm_month": today["sahm_value_month"]},
         "stress_score_s": today["s"],
-        "weights_applied": blend(today["s"]), "weights_normal": W_NORMAL, "weights_stress": W_STRESS,
+        "weights_applied": applied_weights(today["s"]), "macro_in_score": MACRO_IN_SCORE,
+        "weights_if_macro_overlay_were_on": blend(today["s"]), "weights_normal": W_NORMAL, "weights_stress": W_STRESS,
         "mcp_crosscheck": xc,
         "history_summary": {"n_months": int(len(hist)), "share_months_s_gt_0": round(float((hist.s > 0).mean()), 3),
                             "months_with_s_ge_2_3": hist.loc[hist.s >= 0.66, "date"].astype(str).tolist()},
     })
     print(f"as_of={as_of.date()} s={today['s']} signals={today['sig_curve'], today['sig_credit'], today['sig_labor']} "
-          f"weights={blend(today['s'])} | history months={len(hist)} | months with s>0: {(hist.s > 0).sum()}")
+          f"weights={applied_weights(today['s'])} (macro in score: {MACRO_IN_SCORE}) | history months={len(hist)} | months with s>0: {(hist.s > 0).sum()}")
 
 
 if __name__ == "__main__":

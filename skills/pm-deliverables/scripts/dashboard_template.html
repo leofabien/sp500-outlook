@@ -47,6 +47,7 @@ const pct = (x,d=1) => x==null||isNaN(x) ? "n/a" : (x>=0?"+":"") + (x*100).toFix
 const pct0 = (x,d=1) => x==null||isNaN(x) ? "n/a" : (x*100).toFixed(d) + "%";
 const css = n => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(n).trim();
 const vstat = kf.verification ? kf.verification.status : "pending";
+const FC = !!(bt && bt.variants.A_full.ic > 0 && bt.variants.A_full.ic_t_nw >= 2);
 const A = bt ? bt.variants.A_full : null, B = bt ? bt.variants.B_fundamental_only : null;
 const mcap = x => x==null ? "n/a" : "$" + (x/1e9).toFixed(0) + "B";
 
@@ -65,27 +66,27 @@ app.innerHTML = `
 <p class="small muted" style="margin:8px 0 0">${esc(kf.definition)} ${esc(kf.disclaimer)}</p></div>
 
 <div class="grid g5" style="margin-top:16px">
- <div class="tile"><div class="l">Stocks ranked</div><div class="v">${rk.n_scored}/${rk.n_eligible}</div><div class="l">sector-neutral, 12 factors</div></div>
- <div class="tile"><div class="l">Macro stress s (0-1)</div><div class="v">${mac.stress_score_s}</div><div class="l">${mac.stress_score_s==0?"normal weights":"defensive tilt"}</div></div>
- <div class="tile"><div class="l">Backtest hit rate, top decile</div><div class="v">${A?pct0(A.hit_top):"n/a"}</div><div class="l">vs base rate ${A?pct0(A.base_rate):"n/a"}</div></div>
- <div class="tile"><div class="l">Top minus bottom decile</div><div class="v">${A?pct(A.spread):"n/a"}</div><div class="l">per year, full model</div></div>
- <div class="tile"><div class="l">Fundamentals-only top decile</div><div class="v">${B?pct(B.excess_top_vs_rsp):"n/a"}</div><div class="l">per year vs equal-weight S&amp;P (RSP)</div></div>
+ <div class="tile"><div class="l">Stocks ranked</div><div class="v">${rk.n_scored}/${rk.n_eligible}</div><div class="l">peer-group neutral, ${kf.n_factors} factors</div></div>
+ <div class="tile"><div class="l">Macro stress s (0-1)</div><div class="v">${mac.stress_score_s}</div><div class="l">${mac.macro_in_score===false?"context only (not in score)":mac.stress_score_s==0?"normal weights":"defensive tilt"}</div></div>
+ <div class="tile"><div class="l">Rank IC, 12 months</div><div class="v">${A?(A.ic>=0?"+":"")+A.ic.toFixed(3):"n/a"}</div><div class="l">t (Newey-West) ${A?A.ic_t_nw.toFixed(1):"n/a"}; significant if |t| &ge; 2</div></div>
+ <div class="tile"><div class="l">Top minus bottom decile</div><div class="v">${A?pct(A.spread):"n/a"}</div><div class="l">per year, t ${A?A.spread_t_nw.toFixed(1):"n/a"}</div></div>
+ <div class="tile"><div class="l">Top decile vs equal-weight S&amp;P</div><div class="v">${A?pct(A.excess_top_vs_rsp):"n/a"}</div><div class="l">per year vs RSP (hit ${A?pct0(A.hit_top_rsp):"n/a"} vs base ${A?pct0(A.base_rate_rsp):"n/a"})</div></div>
 </div>
 ${bt?`<div class="callout"><b>How much to trust this ranking:</b> ${esc(bt.reliability_sentence)}
-<span class="muted small">(${esc(bt.period.first_formation)} to ${esc(bt.period.last_formation)}, ${A.n_formations} month-ends, weights fixed in advance.)</span></div>`:""}
+<span class="muted small">(${esc(bt.period.first_formation)} to ${esc(bt.period.last_formation)}, ${A.n_formations} month-ends, block weights fixed in advance; universe: ${bt.universe_mode==="historical_membership"?"index members at each date, incl. "+bt.removed_names_used.avg_per_date+" later-removed names on average":"current members already in the index"}.)</span></div>`:""}
 ${kf.verification && kf.verification.issues.length?`<div class="card"><h3>Verification notes</h3><ul>${kf.verification.issues.map(c=>`<li><span class="badge b-${c.status}">${c.status}</span> ${esc(c.check)}: <span class="muted">${esc(c.detail)}</span></li>`).join("")}</ul></div>`:""}
 
-<div class="card"><h2>Expected outperformers (top decile, ${rk.top_decile.length} names)</h2>${decileTable(rk.top_decile,"top_positive_drivers","t-top")}</div>
-<div class="card"><h2>Expected underperformers (bottom decile, ${rk.bottom_decile.length} names)</h2>${decileTable(rk.bottom_decile,"top_negative_drivers","t-bot")}</div>
+<div class="card"><h2>${FC?"Expected outperformers":"Top-ranked names"} (decile 10, ${rk.top_decile.length} names)</h2>${decileTable(rk.top_decile,"top_positive_drivers","t-top")}</div>
+<div class="card"><h2>${FC?"Expected underperformers":"Bottom-ranked names"} (decile 1, ${rk.bottom_decile.length} names)</h2>${decileTable(rk.bottom_decile,"top_negative_drivers","t-bot")}</div>
 
 <div class="grid g2">
- <div class="card"><h2>Sector mix of the two deciles</h2><p class="small muted">The ranking is sector-neutral: both lists should spread across sectors.</p>
+ <div class="card"><h2>Sector mix of the two deciles</h2><p class="small muted">Factors are compared within peer groups (sector; banks and insurers apart), so both lists should spread across sectors.</p>
   <div class="chart" style="height:340px"><canvas id="c-sector" aria-label="Sector mix of top and bottom deciles"></canvas></div>
   <button onclick="document.getElementById('sec-t').hidden=!document.getElementById('sec-t').hidden">Show / hide table</button>
   <div id="sec-t" hidden></div></div>
  <div class="card"><h2>Macro stress gauge (FRED)</h2>
   <p class="small muted">s = average of 3 signals: inverted curve (10y-3m: ${(+mac.inputs.t10y3m_21d_avg).toFixed(2)} pp), credit stress (Baa spread ${(+mac.inputs.baa10y_21d_avg).toFixed(2)} vs threshold ${(+mac.inputs.baa10y_threshold_mean_plus_1sd_36m).toFixed(2)}), Sahm rule (${mac.inputs.sahm_value}, ${esc(mac.inputs.sahm_month)}).
-  Weights today: ${Object.entries(mac.weights_applied).map(([k,v])=>`${k.replace("_"," ")} ${(v*100).toFixed(0)}%`).join(" · ")}.</p>
+  ${mac.macro_in_score===false?"<b>Context only:</b> the backtest did not support moving the weights with this score (rule fixed in advance), so the ranking uses the normal weights. ":""}Weights today: ${Object.entries(mac.weights_applied).map(([k,v])=>`${k.replace("_"," ")} ${(v*100).toFixed(0)}%`).join(" · ")}.</p>
   <div class="chart"><canvas id="c-stress" aria-label="Macro stress score history"></canvas></div></div>
 </div>
 
@@ -94,9 +95,17 @@ ${bt?`<div class="card"><h2>Backtest: did the ranking work in the past?</h2>
   <div><h3>Top decile minus SPY, by formation year (full model, 12-month return)</h3><div class="chart"><canvas id="c-year" aria-label="Top decile excess return by year"></canvas></div></div>
   <div><h3>Single-factor rank IC (diagnostic, never used to set weights)</h3><div class="chart" style="height:340px"><canvas id="c-fic" aria-label="Single factor information coefficients"></canvas></div></div>
  </div>
- <h3 style="margin-top:16px">Four pre-registered variants</h3>
+ ${bt.horizons?`<h3 style="margin-top:16px">Same ranking, three horizons (vs RSP, diagnostic)</h3>
+ <div class="scroll"><table><thead><tr><th>Horizon</th><th class="n">Month-ends</th><th class="n">Mean rank IC</th><th class="n">t (Newey-West)</th><th class="n">Spread D10-D1</th><th class="n">Months IC &gt; 0</th></tr></thead><tbody>
+ ${["1m","3m","12m"].filter(h=>bt.horizons[h]).map(h=>{const x=bt.horizons[h];return `<tr><td>${h}</td><td class="n">${x.n}</td><td class="n">${x.mean_ic.toFixed(3)}</td><td class="n">${x.ic_t_nw.toFixed(1)}</td><td class="n">${pct(x.mean_spread_vs_rsp)}</td><td class="n">${pct0(x.share_ic_positive)}</td></tr>`}).join("")}
+ </tbody></table></div>`:""}
+ ${bt.versions?`<h3 style="margin-top:16px">Model versions side by side (full model A)</h3>
+ <div class="scroll"><table><thead><tr><th>Version</th><th>Universe</th><th class="n">Rank IC (t)</th><th class="n">Spread D10-D1 (t)</th><th class="n">Top vs SPY</th><th class="n">Top vs RSP</th><th class="n">Hit top vs SPY / base</th></tr></thead><tbody>
+ ${bt.versions.map(v=>`<tr><td>${esc(v.label)}</td><td>${esc(v.universe)}</td><td class="n">${v.ic.toFixed(3)} (${v.ic_t_nw.toFixed(1)})</td><td class="n">${pct(v.spread)} (${v.spread_t_nw.toFixed(1)})</td><td class="n">${pct(v.excess_top_vs_spy)}</td><td class="n">${pct(v.excess_top_vs_rsp)}</td><td class="n">${pct0(v.hit_top)} / ${pct0(v.base_rate)}</td></tr>`).join("")}
+ </tbody></table></div><p class="small muted">v1.0 is the pre-registered model and is never overwritten. The middle row runs the v1.1 model on the v1.0 universe to separate the effect of the model changes from the effect of the universe.</p>`:""}
+ <h3 style="margin-top:16px">Four variants</h3>
  <div class="scroll"><table><thead><tr><th>Variant</th><th class="n">Hit top</th><th class="n">Base rate</th><th class="n">Lift (t NW)</th><th class="n">Spread D10-D1 (t NW)</th><th class="n">IC</th><th class="n">Top vs SPY</th><th class="n">Top vs RSP</th><th class="n">Years spread &gt; 0</th></tr></thead><tbody>
- ${Object.entries(bt.variants).map(([k,v])=>`<tr><td>${({A_full:"A full model",B_fundamental_only:"B fundamentals only",C_technical_only:"C technical only",D_no_macro:"D no macro overlay"})[k]}</td>
+ ${Object.entries(bt.variants).map(([k,v])=>`<tr><td>${({A_full:"A full model",B_fundamental_only:"B fundamentals only",C_technical_only:"C technical only",D_no_macro:"D no macro overlay",D_with_macro:"D with macro overlay"})[k]}</td>
  <td class="n">${pct0(v.hit_top)}</td><td class="n">${pct0(v.base_rate)}</td><td class="n">${pct(v.lift_top)} (${v.lift_top_t_nw.toFixed(1)})</td><td class="n">${pct(v.spread)} (${v.spread_t_nw.toFixed(1)})</td>
  <td class="n">${v.ic.toFixed(3)}</td><td class="n">${pct(v.excess_top_vs_spy)}</td><td class="n">${pct(v.excess_top_vs_rsp)}</td><td class="n">${v.years_spread_positive}</td></tr>`).join("")}
  </tbody></table></div></div>`:""}
@@ -112,8 +121,8 @@ ${kf.news?`<div class="card"><h2>Brief note to take into account: sector news</h
 
 <div class="card"><h2>Method, sources and caveats</h2>
  <ul class="small">
-  <li><b>Factors (70% fundamental / 30% technical):</b> value (earnings yield, FCF yield, book-to-market), quality (ROE, gross profitability, leverage, accruals), growth (revenue growth, change in ROA), 12-1 momentum, low volatility, trend vs 200-day average. Winsorized, z-scored within GICS sector.</li>
-  <li><b>Point-in-time:</b> SEC figures used only after their filing date; prices up to the as-of date; backtest universe limited to index members at each date.</li>
+  <li><b>Factors (70% fundamental / 30% technical):</b> value (earnings yield, FCF yield, book-to-market), quality (ROE, gross profitability, leverage, accruals), growth (revenue growth, change in ROA, earnings surprise), 12-1 momentum, low volatility, trend vs 200-day average. Winsorized, z-scored within peer group (GICS sector; banks and insurers form their own group and use ROA, without leverage, FCF yield and accruals).</li>
+  <li><b>Point-in-time:</b> SEC figures used only after their filing date; prices up to the as-of date; backtest universe rebuilt from the index change log at each date (removed companies included when Yahoo and SEC still have their data).</li>
   <li><b>Data:</b> Wikipedia (constituents), Yahoo Finance (prices), SEC EDGAR (fundamentals), FRED (macro), via <a href="${esc(kf.data.data_repo)}" target="_blank" rel="noopener">our GitHub pipeline</a>; live checks through the FRED and Twelve Data MCP connectors (price cross-check: ${kf.data.price_crosscheck?esc(kf.data.price_crosscheck.status)+", median gap "+kf.data.price_crosscheck.median_abs_diff_pct+"%":"n/a"}).</li>
   ${kf.caveats.map(c=>`<li>${esc(c)}</li>`).join("")}
  </ul>

@@ -1,16 +1,17 @@
 # stock-factor-ranking
 
-**What it does:** gives every eligible S&P 500 stock one composite score from 12 factors, ranks them,
-and splits them into deciles: decile 10 = expected outperformers vs SPY over the next 12 months,
-decile 1 = expected underperformers. For each stock it lists the factors that helped or hurt most.
+**What it does:** gives every eligible S&P 500 stock one composite score from 13 factors, ranks them,
+and splits them into deciles: decile 10 = top-ranked, decile 1 = bottom-ranked vs SPY over the next 12 months
+(called "expected outperformers" only if the backtest IC is significant, which it is not today). For each stock it lists the factors that helped or hurt most.
 
 **Factors:** 70% fundamental (value, quality, growth from SEC filings, point-in-time) and 30%
-technical (12-1 momentum, low volatility, trend vs 200-day average). Weights shift toward quality and
-low volatility when macro stress rises (from macro-stress-gauge).
+technical (12-1 momentum, low volatility, trend vs 200-day average). Since v1.1 the macro stress
+score is context only (the backtest did not support moving the weights with it). v1.1 adds an
+earnings-surprise factor in the growth block.
 
-**Sector-neutral:** each factor is compared with the stock's own sector peers (z-score within GICS
-sector), so the top decile is not a hidden bet on one sector. Banks and insurers skip leverage and
-FCF yield and use ROA instead of gross profitability.
+**Peer-group neutral:** each factor is compared with the stock's peers (z-score within GICS sector;
+banks and insurers form their own group), so the top decile is not a hidden bet on one sector. Banks
+and insurers skip leverage, FCF yield and accruals and use ROA instead of gross profitability.
 
 **Outputs:** `ranking.csv` (score, rank, decile, label, drivers), `factors.csv` (raw and standardized
 values), `ranking_summary.json` (counts, top/bottom lists, sector mix, factor coverage).

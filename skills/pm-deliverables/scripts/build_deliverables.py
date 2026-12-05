@@ -18,6 +18,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+from sp500fp.factors import FACTORS  # noqa: E402
 from sp500fp.io import now_utc, read_json, write_json  # noqa: E402
 
 DISCLAIMER = ("Not investment advice. This tool ranks stocks on historical data and pre-registered factors; "
@@ -47,14 +48,45 @@ def load(run: Path) -> dict:
 
 
 def reliability_sentence(a: dict) -> str:
-    lift, t, spread, ic = a["lift_top"], a["lift_top_t_nw"], a["spread"], a["ic"]
-    if lift > 0 and t >= 2 and spread > 0 and ic > 0:
-        return "Over the backtest, the top decile beat SPY more often than the average stock, with statistical significance."
-    if lift > 0 and spread > 0:
-        return "Over the backtest, the signal pointed the right way but was not statistically significant."
-    return ("Over the backtest, the model did NOT show a reliable edge: the top decile beat SPY less often than "
-            "the average stock and the top-minus-bottom spread was negative. Treat the ranking as a structured "
-            "screen, not as a forecast.")
+    """v1.1 (D26): led by the rank IC and its Newey-West t, the top-minus-bottom spread and the top decile vs RSP."""
+    ic, t, spread, rsp = a["ic"], a["ic_t_nw"], a["spread"], a["excess_top_vs_rsp"]
+    if ic > 0 and t >= 2 and spread > 0 and rsp > 0:
+        return "Over the backtest, higher-ranked stocks did better, with statistical significance."
+    if ic > 0 and spread > 0:
+        return ("Over the backtest, higher-ranked stocks did somewhat better, but the evidence is not statistically "
+                "significant. Treat the ranking as a structured screen, not as a forecast.")
+    return ("Over the backtest, the model did NOT show a reliable edge: higher-ranked stocks did not reliably do better "
+            "than lower-ranked ones. Treat the ranking as a structured screen, not as a forecast.")
+
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+VERSION_FILES = [("v1.0 (pre-registered)", "docs/results/v1.0/backtest_summary.json",
+                  "current members already in the index"),
+                 ("v1.1 model, v1.0 universe", "docs/results/v1.1-model-on-v1.0-universe/backtest_summary.json",
+                  "current members already in the index")]
+VKEYS = ["ic", "ic_t_nw", "spread", "spread_t_nw", "excess_top_vs_spy", "excess_top_vs_rsp", "hit_top", "base_rate"]
+
+
+def versions_table(bt: dict) -> list[dict]:
+    """Archived results of earlier versions next to this run (D: v1.0 numbers are never replaced)."""
+    rows = []
+    for label, rel, uni in VERSION_FILES:
+        f = PLUGIN_ROOT / rel
+        if f.exists():
+            v = json.loads(f.read_text())["variants"]["A_full"]
+            if "ic_t_nw" not in v:
+                continue
+            rows.append({"label": label, "universe": uni, **{k: v[k] for k in VKEYS}})
+    a = bt["variants"]["A_full"]
+    rows.append({"label": "v1.1 (this run)", "universe": "index members at each date (change log)"
+                 if bt.get("universe_mode") == "historical_membership" else "current members already in the index",
+                 **{k: a[k] for k in VKEYS}})
+    return rows
+
+
+def is_forecast(bt: dict | None) -> bool:
+    """D31: call names 'expected outperformers' only if the 12-month IC is significant (t >= 2)."""
+    return bool(bt) and bt["variants"]["A_full"]["ic"] > 0 and bt["variants"]["A_full"]["ic_t_nw"] >= 2
 
 
 def key_figures(d: dict) -> dict:
@@ -73,7 +105,7 @@ def key_figures(d: dict) -> dict:
                  "last_price_date": m["last_price_date"], "companies": m["universe"]["companies_after_share_class_dedup"],
                  "eligible": m["universe"]["eligible"], "price_crosscheck": m.get("price_crosscheck")},
         "macro": {"stress_score_s": mac["stress_score_s"], "signals": mac["signals"], "inputs": mac["inputs"],
-                  "weights_applied": mac["weights_applied"], "fred_mcp_check_ok":
+                  "weights_applied": mac["weights_applied"], "macro_in_score": mac.get("macro_in_score", True), "fred_mcp_check_ok":
                       all(v.get("ok") for v in mac["mcp_crosscheck"].values()) if isinstance(mac["mcp_crosscheck"], dict)
                       and "status" not in mac["mcp_crosscheck"] else None},
         "ranking": {"n_scored": rs["n_scored"], "n_eligible": rs["n_eligible"], "not_scored": rs["not_scored"],
@@ -92,11 +124,16 @@ def key_figures(d: dict) -> dict:
             "Sector news is qualitative context (model judgment, not backtested) and never changes a score.",
         ],
         "disclaimer": DISCLAIMER,
+        "n_factors": int(len(FACTORS)),
     }
     if bt:
         a = bt["variants"]["A_full"]
         kf["backtest"] = {"period": bt["period"], "variants": bt["variants"],
                           "factor_ic_diagnostic": bt.get("factor_ic_diagnostic"),
+                          "horizons": bt.get("horizons_variant_A_vs_RSP"), "macro_rule": bt.get("macro_rule"),
+                          "universe_mode": bt.get("universe_mode"), "removed_names_used": bt.get("removed_names_used"),
+                          "removed_names_coverage": bt.get("removed_names_coverage"),
+                          "versions": versions_table(bt),
                           "reliability_sentence": reliability_sentence(a)}
     if d["news"]:
         n = d["news"]
@@ -132,6 +169,8 @@ def build_excel(d: dict, kf: dict, path: Path) -> None:
         if kf["backtest"]:
             pd.DataFrame(kf["backtest"]["variants"]).T.to_excel(xw, sheet_name="Backtest summary")
             d["yearly"].to_excel(xw, sheet_name="Backtest by year", index=False)
+            if kf["backtest"].get("horizons"):
+                pd.DataFrame(kf["backtest"]["horizons"]).T.rename_axis("horizon_vs_RSP").to_excel(xw, sheet_name="Horizons")
         pd.DataFrame([{"signal": k, "on": v} for k, v in kf["macro"]["signals"].items()] +
                      [{"signal": f"weight_{k}", "on": v} for k, v in kf["macro"]["weights_applied"].items()]) \
             .to_excel(xw, sheet_name="Macro", index=False)
@@ -160,34 +199,53 @@ def build_memo(kf: dict) -> str:
                  f"{v['counts'].get('FAIL', 0)} fail)\n")
     L.append(f"*{kf['disclaimer']}*\n")
     L.append("## Bottom line\n")
-    L.append(f"- {rk['n_scored']} of {rk['n_eligible']} eligible S&P 500 stocks were ranked on 12 point-in-time factors "
-             f"(70% fundamental, 30% technical), sector-neutral.")
+    L.append(f"- {rk['n_scored']} of {rk['n_eligible']} eligible S&P 500 stocks were ranked on {kf['n_factors']} point-in-time factors "
+             f"(70% fundamental, 30% technical), compared within peer groups (sector; banks and insurers apart).")
     L.append(f"- Macro stress score s = {mac['stress_score_s']} (curve inverted: {mac['signals']['curve_inverted']}, "
              f"credit stress: {mac['signals']['credit_stress']}, Sahm rule: {mac['signals']['sahm_rule']}), "
-             f"so the weights are {'normal' if mac['stress_score_s'] == 0 else 'tilted toward quality and low volatility'}.")
+             + (f"so the weights are {'normal' if mac['stress_score_s'] == 0 else 'tilted toward quality and low volatility'}."
+                if mac.get("macro_in_score", True) else
+                "shown as context only: the backtest did not support adjusting the weights with it, so the ranking "
+                "uses the normal weights."))
     if bt:
         a = bt["variants"]["A_full"]
-        L.append(f"- How much to trust it: {bt['reliability_sentence']} (hit rate {pct0(a['hit_top'])} vs base rate "
-                 f"{pct0(a['base_rate'])}, spread {pct(a['spread'])}/yr, IC {a['ic']:+.3f}, "
+        L.append(f"- How much to trust it: {bt['reliability_sentence']} (IC {a['ic']:+.3f} (t {a['ic_t_nw']:+.1f}), "
+                 f"spread {pct(a['spread'])}/yr, top decile vs RSP {pct(a['excess_top_vs_rsp'])}/yr, "
+                 f"hit rate vs RSP {pct0(a['hit_top_rsp'])} vs base rate {pct0(a['base_rate_rsp'])}, "
                  f"{bt['period']['first_formation']} to {bt['period']['last_formation']}).")
-    L.append("\n## Expected outperformers (top decile, first 15)\n")
+    fc = is_forecast(bt)
+    L.append(f"\n## {'Expected outperformers' if fc else 'Top-ranked names'} (decile 10, first 15)\n")
     L.append("| Rank | Ticker | Company | Sector | Score | Main drivers |\n|---|---|---|---|---|---|")
     for x in rk["top_decile"][:15]:
         L.append(f"| {int(x['rank'])} | {x['ticker']} | {x['name']} | {x['sector']} | {x['composite']:+.2f} | {x['top_positive_drivers']} |")
-    L.append("\n## Expected underperformers (bottom decile, last 15)\n")
+    L.append(f"\n## {'Expected underperformers' if fc else 'Bottom-ranked names'} (decile 1, last 15)\n")
     L.append("| Rank | Ticker | Company | Sector | Score | Main drags |\n|---|---|---|---|---|---|")
     for x in rk["bottom_decile"][:15]:
         L.append(f"| {int(x['rank'])} | {x['ticker']} | {x['name']} | {x['sector']} | {x['composite']:+.2f} | {x['top_negative_drivers']} |")
     L.append("\nFull lists (about 50 names each) and every factor value: see the Excel file.\n")
     if bt:
-        L.append("## Backtest (pre-registered weights, never tuned)\n")
+        L.append("## Backtest (model v1.1; block weights pre-registered in v1.0, never tuned)\n")
         L.append("| Variant | Hit top | Base rate | Lift (t) | Spread D10-D1 | IC | Top vs SPY | Top vs RSP |\n|---|---|---|---|---|---|---|---|")
         names = {"A_full": "A full model", "B_fundamental_only": "B fundamentals only",
-                 "C_technical_only": "C technical only", "D_no_macro": "D no macro overlay"}
+                 "C_technical_only": "C technical only", "D_no_macro": "D no macro overlay", "D_with_macro": "D with macro overlay"}
         for k, v in bt["variants"].items():
             L.append(f"| {names[k]} | {pct0(v['hit_top'])} | {pct0(v['base_rate'])} | {pct(v['lift_top'])} ({v['lift_top_t_nw']:+.1f}) | "
                      f"{pct(v['spread'])} | {v['ic']:+.3f} | {pct(v['excess_top_vs_spy'])} | {pct(v['excess_top_vs_rsp'])} |")
         L.append("")
+        if bt.get("versions"):
+            L.append("### Model versions side by side (full model A)\n")
+            L.append("| Version | Universe | IC (t) | Spread D10-D1 (t) | Top vs SPY | Top vs RSP |\n|---|---|---|---|---|---|")
+            for v in bt["versions"]:
+                L.append(f"| {v['label']} | {v['universe']} | {v['ic']:+.3f} ({v['ic_t_nw']:+.1f}) | {pct(v['spread'])} "
+                         f"({v['spread_t_nw']:+.1f}) | {pct(v['excess_top_vs_spy'])} | {pct(v['excess_top_vs_rsp'])} |")
+            L.append("\nv1.0 is the pre-registered model and is never overwritten; the middle row isolates the model "
+                     "changes from the universe change.\n")
+        if bt.get("horizons"):
+            h = bt["horizons"]
+            L.append("Same ranking at other horizons (vs RSP, diagnostic): " + "; ".join(
+                f"{k}: IC {h[k]['mean_ic']:+.3f} (t {h[k]['ic_t_nw']:+.1f})" for k in ("1m", "3m", "12m") if k in h) + ".\n")
+    if not kf["news"]:
+        L.append("*News brief not requested for this run (use --with-news).*\n")
     if kf["news"]:
         n = kf["news"]
         L.append("## > Brief note to take into account - sector news\n")

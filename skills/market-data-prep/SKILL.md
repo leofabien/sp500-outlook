@@ -52,7 +52,11 @@ Never type or estimate a price or an accounting figure yourself.
 - **TTM:** fiscal-year value at year ends, otherwise the sum of the last four quarters (Q4 = FY - 9M).
 - **Staleness:** a figure whose period ended more than 18 months before `as_of` is not used.
 - **Market cap** = shares known at the date x raw (split-undone) price at the date.
-- **Universe:** current S&P 500 members, one share class per company (GOOGL, FOXA, NWSA).
-  This creates survivorship bias in backtests; always mention it.
+- **Universe:** current S&P 500 members, one share class per company (GOOGL, FOXA, NWSA), for
+  today's ranking. For the backtest it also writes `universe_full.csv` (current + companies removed
+  since 2015 that have prices and SEC data and pass the ticker-reuse guard) and
+  `constituent_changes.csv` (Wikipedia change log); coverage is in `data_manifest.json`
+  (`removed_coverage`), always mention it.
+- **`--with-news`:** records `news_requested = true` so the verifier expects a news brief.
 - **Financials flag:** banks, insurers, asset managers and consumer finance get `is_financial = True`
   (some factors are not meaningful for them).

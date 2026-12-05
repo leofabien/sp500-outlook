@@ -10,6 +10,7 @@ University** for Presentation 2, "Building an AI Finance Tool (Agent)".
 ```
 /sp500-future-perf            # latest close
 /sp500-future-perf 2025-12-01 # "as of" a past date (news and live checks skipped)
+/sp500-future-perf latest --with-news # add the sector news brief
 ```
 Outputs (in `runs/<date>/`): dashboard (published as an artifact), Excel workbook, PM memo,
 verification report. Nothing is published if verification fails.
@@ -19,7 +20,7 @@ verification report. Nothing is published if verification fails.
 |---|---|---|
 | 1 | `market-data-prep` | Pinned GitHub data snapshot, point-in-time SEC fundamentals, Twelve Data price cross-check |
 | 2 | `macro-stress-gauge` | FRED curve / credit / Sahm signals -> stress score s -> factor weights (live FRED MCP check) |
-| 3 | `stock-factor-ranking` | 12 factors, sector-neutral z-scores, composite, deciles, per-stock drivers |
+| 3 | `stock-factor-ranking` | 13 factors, peer-group z-scores, composite, deciles, per-stock drivers |
 | 4 | `ranking-backtest` | Same model rebuilt at 132 month-ends since 2015, 4 pre-registered variants |
 | 5 | `sector-news-brief` | Sourced, dated 30-day sector news (context only, never changes a score) |
 | 6 | `pm-deliverables` | key_figures.json -> dashboard, Excel, memo |
@@ -38,11 +39,26 @@ The slash command is the orchestrator skill `skills/sp500-future-perf/` (invoked
 - Free sources only. No API key is stored in this repository (the FRED key is a GitHub secret of
   the data repo).
 
-## Results (run of 4 Dec 2026)
-493 stocks ranked; macro stress s = 0. Backtest 2015-2025 (pre-registered weights, never tuned):
-no reliable edge (top-decile hit rate 43.6% vs base rate 46.2%, spread -7.4%/yr); the
-fundamentals-only variant's top decile beat the equal-weight S&P 500 by 2.7%/yr. The tool reports
-this plainly and presents the ranking as a structured screen, not a forecast.
+## Results (run of 4 Dec 2026): v1.0 and v1.1 side by side
+
+Full model A, 12-month horizon, month-end formations Jan 2015 - Nov 2025, t-stats Newey-West (11 lags).
+v1.0 is the pre-registered model and its numbers are never replaced (archived in `docs/results/v1.0/`).
+
+| | v1.0 (pre-registered) | v1.1 model on v1.0 universe | v1.1 |
+|---|---|---|---|
+| Backtest universe | current members already in the index | same | index members at each date (Wikipedia change log; 90 of 247 removed companies recovered, ~41 per date) |
+| Rank IC (t) | -0.027 (-1.1) | -0.028 (-1.3) | +0.012 (+0.5) |
+| Spread top - bottom decile (t) | -7.4%/yr (-2.7) | -7.0%/yr (-2.5) | -2.9%/yr (-0.9) |
+| Top decile vs RSP | +0.3%/yr | +0.3%/yr | -0.7%/yr |
+| Top decile vs SPY | -2.5%/yr | -2.6%/yr | -3.6%/yr |
+
+Reading: the v1.1 model changes alone (peer groups for financials, earnings surprise, macro as context
+only) barely move the results; almost all of the change comes from the survivorship-corrected
+universe. Neither version shows a reliable edge, so the tool labels the deciles "top-ranked /
+bottom-ranked" and presents the ranking as a structured screen, not a forecast. 1/3/12-month ICs are all
+near zero (t 0.2 / 0.3 / 0.5). The macro overlay failed its pre-set rule (it cost 0.6 pt/yr of spread
+and 0.005 of IC), so the stress score is now shown as context only. Today's ranking: 492 of 495
+eligible stocks scored, verification PASS (29/29). Decisions: `docs/decision-log-v1.1.md`.
 
 ## Credits
 - Chart.js 4.4.1 (MIT License) embedded in the dashboard (`skills/pm-deliverables/assets/`).
