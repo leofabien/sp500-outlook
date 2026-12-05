@@ -106,3 +106,7 @@ same numbers, PASS 29/0/0.
 Rerun on data commit 4883896 (before the data-repo refresh, so BKNG and XOM are still unscored there):
 493/495 scored (SKYD now scored); backtest A 12m IC +0.011 (t +0.5), spread -3.0%/yr (t -1.0), top vs RSP
 -0.7%/yr: unchanged conclusion, no reliable edge. Verification PASS 27/0/0 (without --with-news).
+Rerun after the data-repo refresh (data commit e6930c7): 495/495 scored (XOM decile 6, BKNG decile 3,
+SKYD decile 1); backtest A 12m IC +0.012 (t +0.6), spread -3.0%/yr (t -1.0), top vs RSP -0.8%/yr: still no
+reliable edge. Verification PASS 27/0/0. `short_history_tickers` also lists BG, BLK, FERG and SW, which may
+have predecessor CIKs too (to check before adding them; spin-offs and IPOs are expected in that list).
