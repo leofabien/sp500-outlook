@@ -1,7 +1,7 @@
 # Decision log - v1.1 (written 5 Dec 2026, 16:40 ET, before rerunning the backtest)
 
 Context: v1.0 (pre-registered) showed no reliable edge over 2015-2025 (results archived unchanged in
-`docs/results/v1.0/`). Léo reviewed the plugin and proposed changes (file "modifications-sp500-future-perf").
+`docs/results/v1.0/`). Léo reviewed the plugin and proposed changes (file "modifications-sp500-outlook").
 **Honesty note:** these changes are decided after seeing v1.0 results, including single-factor ICs. v1.1
 is therefore partly in-sample. Both versions are reported side by side; v1.0 numbers are never replaced.
 
@@ -77,3 +77,9 @@ backtest cache key includes every model file.
   +0.000 (t 0.0). Kept (decided in advance), flagged as adding little.
 - **Horizons D25:** IC 1m +0.002 (t 0.2), 3m +0.005 (t 0.3), 12m +0.012 (t 0.5): no horizon works better.
 - **Verification:** PASS 29/0/0 on the full run with --with-news.
+
+**D34 - Renaming (5 Dec 2026, Léo's request).** Plugin `sp500-future-perf` -> `sp500-outlook`, slash
+command `/sp500-outlook`; skills renamed to short names: data, macro, ranking, track-record, news,
+report, verify (orchestrator: sp500-outlook). The old independent "sp500-outlook" plugin must be
+uninstalled before installing this one (same name). GitHub repo name unchanged. Rerun after renaming:
+same numbers, PASS 29/0/0.

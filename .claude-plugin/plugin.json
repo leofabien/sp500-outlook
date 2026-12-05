@@ -1,12 +1,21 @@
 {
-  "name": "sp500-future-perf",
+  "name": "sp500-outlook",
   "version": "1.1.0",
-  "description": "For a portfolio manager: ranks S&P 500 stocks on 12 point-in-time fundamental and technical factors with a FRED macro overlay, backtests the ranking since 2015, adds a sourced sector-news brief, verifies every output, and delivers a dashboard, an Excel workbook and a PM memo. Not investment advice.",
+  "description": "For a portfolio manager: ranks S&P 500 stocks vs SPY on 13 point-in-time fundamental and technical factors (FRED macro shown as context), backtests the ranking since 2015 on the historical index membership, optionally adds a sourced sector-news brief, verifies every output, and delivers a dashboard, an Excel workbook and a PM memo. Not investment advice.",
   "author": {
     "name": "Team 3 - Intro to Fintech and Analytical Finance, John Carroll University (Leo Fabien)"
   },
   "homepage": "https://github.com/leofabien/sp500-future-perf",
   "repository": "https://github.com/leofabien/sp500-future-perf",
   "license": "MIT",
-  "keywords": ["sp500", "equities", "factor-model", "backtest", "portfolio-manager", "fred", "twelve-data", "sec-edgar"]
+  "keywords": [
+    "sp500",
+    "equities",
+    "factor-model",
+    "backtest",
+    "portfolio-manager",
+    "fred",
+    "twelve-data",
+    "sec-edgar"
+  ]
 }

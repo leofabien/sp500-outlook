@@ -1,4 +1,4 @@
-# sp500-future-perf
+# sp500-outlook
 
 Claude plugin built by **Team 3 – Intro to Fintech and Analytical Finance (EC3370/FN3370), John Carroll
 University** for Presentation 2, "Building an AI Finance Tool (Agent)".
@@ -8,9 +8,9 @@ University** for Presentation 2, "Building an AI Finance Tool (Agent)".
 
 ## Run it
 ```
-/sp500-future-perf            # latest close
-/sp500-future-perf 2025-12-01 # "as of" a past date (news and live checks skipped)
-/sp500-future-perf latest --with-news # add the sector news brief
+/sp500-outlook            # latest close
+/sp500-outlook 2025-12-01 # "as of" a past date (news and live checks skipped)
+/sp500-outlook latest --with-news # add the sector news brief
 ```
 Outputs (in `runs/<date>/`): dashboard (published as an artifact), Excel workbook, PM memo,
 verification report. Nothing is published if verification fails.
@@ -18,15 +18,15 @@ verification report. Nothing is published if verification fails.
 ## Architecture
 | Step | Skill | What it does |
 |---|---|---|
-| 1 | `market-data-prep` | Pinned GitHub data snapshot, point-in-time SEC fundamentals, Twelve Data price cross-check |
-| 2 | `macro-stress-gauge` | FRED curve / credit / Sahm signals -> stress score s -> factor weights (live FRED MCP check) |
-| 3 | `stock-factor-ranking` | 13 factors, peer-group z-scores, composite, deciles, per-stock drivers |
-| 4 | `ranking-backtest` | Same model rebuilt at 132 month-ends since 2015, 4 pre-registered variants |
-| 5 | `sector-news-brief` | Sourced, dated 30-day sector news (context only, never changes a score) |
-| 6 | `pm-deliverables` | key_figures.json -> dashboard, Excel, memo |
-| 7 | `results-verifier` | 28 independent PASS / WARN / FAIL checks before publishing |
+| 1 | `data` | Pinned GitHub data snapshot, point-in-time SEC fundamentals, Twelve Data price cross-check |
+| 2 | `macro` | FRED curve / credit / Sahm signals -> stress score s, shown as context (live FRED MCP check) |
+| 3 | `ranking` | 13 factors, peer-group z-scores, composite, deciles, per-stock drivers |
+| 4 | `track-record` | Same model rebuilt at every month-end since 2015 on the historical index membership, 4 variants, 3 horizons |
+| 5 | `news` | Sourced, dated 30-day sector news (context only, never changes a score) |
+| 6 | `report` | key_figures.json -> dashboard, Excel, memo |
+| 7 | `verify` | 29 independent PASS / WARN / FAIL checks before publishing |
 
-The slash command is the orchestrator skill `skills/sp500-future-perf/` (invoked as `/sp500-future-perf`). Shared Python code is in `lib/sp500fp/`
+The slash command is the orchestrator skill `skills/sp500-outlook/` (invoked as `/sp500-outlook`). Shared Python code is in `lib/sp500fp/`
 (point-in-time fundamentals, factor model, pre-registered weights). Each skill folder has a
 `SKILL.md` (instructions for Claude) and a `README.md` (for humans).
 
@@ -61,7 +61,7 @@ and 0.005 of IC), so the stress score is now shown as context only. Today's rank
 eligible stocks scored, verification PASS (29/29). Decisions: `docs/decision-log-v1.1.md`.
 
 ## Credits
-- Chart.js 4.4.1 (MIT License) embedded in the dashboard (`skills/pm-deliverables/assets/`).
+- Chart.js 4.4.1 (MIT License) embedded in the dashboard (`skills/report/assets/`).
 - Python libraries: pandas, NumPy, SciPy, pyarrow, openpyxl, requests, yfinance (data repo).
 - Data: Wikipedia, Yahoo Finance, SEC EDGAR, Federal Reserve Bank of St. Louis (FRED), Twelve Data.
 - Factor ideas from the academic literature: Fama & French (value), Novy-Marx (2013), Sloan (1996),

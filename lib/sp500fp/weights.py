@@ -1,7 +1,7 @@
 """Pre-registered factor weights (fixed before any backtest; never tuned on results).
 
 W(s) = (1 - s) * W_NORMAL + s * W_STRESS, with s in [0, 1] the macro stress score.
-Blocks are split equally among their factors inside stock-factor-ranking.
+Blocks are split equally among their factors inside ranking.
 """
 from __future__ import annotations
 

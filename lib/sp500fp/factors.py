@@ -1,4 +1,4 @@
-"""Factor model shared by stock-factor-ranking (today) and ranking-backtest (every past month-end).
+"""Factor model shared by ranking (today) and track-record (every past month-end).
 
 score_universe(t, ...) uses only data known at date t:
   - prices up to t (total-return series for technical factors, raw prices for market cap)
