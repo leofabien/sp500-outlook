@@ -110,3 +110,14 @@ Rerun after the data-repo refresh (data commit e6930c7): 495/495 scored (XOM dec
 SKYD decile 1); backtest A 12m IC +0.012 (t +0.6), spread -3.0%/yr (t -1.0), top vs RSP -0.8%/yr: still no
 reliable edge. Verification PASS 27/0/0. `short_history_tickers` also lists BG, BLK, FERG and SW, which may
 have predecessor CIKs too (to check before adding them; spin-offs and IPOs are expected in that list).
+
+**D35 addendum - what the quarter fix changes beyond SKYD (checked 5 Dec 2026 evening, data commit e6930c7).**
+Cash-flow items (operating cash flow, capex) are reported in 10-Qs only as year-to-date totals (3M, 6M,
+9M), never as discrete Q2 and Q3. Under the old rule (discrete quarters + Q4 = FY - 9M) the TTM could
+never be built from four quarters, so it fell back to the last fiscal year: on 4 Dec 2026 the CFO figure
+was a median 338 days old (413 of 488 stocks over 200 days), while net income was 65 days old. FCF yield
+used stale cash flow, and accruals (TTM NI - CFO) mixed two different periods. With v1.1.1 the CFO
+figure is a median 65 days old (31 of 489 over 200 days). Effect today: FCF yield changed for 260 stocks,
+accruals for 382, and 181 of 495 stocks changed decile (e.g. MPC #12 -> #2, CVS #22 -> #10). The backtest
+barely moves. Isolation row redone with v1.1.1 (v1.1 model on the v1.0 universe): IC -0.027 (t -1.3),
+spread -7.3%/yr (t -2.7), top vs RSP -0.1%/yr. Full run with --with-news: PASS 29/0/0.

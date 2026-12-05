@@ -39,7 +39,7 @@ The slash command is the orchestrator skill `skills/sp500-outlook/` (invoked as 
 - Free sources only. No API key is stored in this repository (the FRED key is a GitHub secret of
   the data repo).
 
-## Results (run of 4 Dec 2026): v1.0 and v1.1 side by side
+## Results (run of 4 Dec 2026, v1.1.1, data commit e6930c7): v1.0 and v1.1 side by side
 
 Full model A, 12-month horizon, month-end formations Jan 2015 - Nov 2025, t-stats Newey-West (11 lags).
 v1.0 is the pre-registered model and its numbers are never replaced (archived in `docs/results/v1.0/`).
@@ -47,17 +47,17 @@ v1.0 is the pre-registered model and its numbers are never replaced (archived in
 | | v1.0 (pre-registered) | v1.1 model on v1.0 universe | v1.1 |
 |---|---|---|---|
 | Backtest universe | current members already in the index | same | index members at each date (Wikipedia change log; 90 of 247 removed companies recovered, ~41 per date) |
-| Rank IC (t) | -0.027 (-1.1) | -0.028 (-1.3) | +0.012 (+0.5) |
-| Spread top - bottom decile (t) | -7.4%/yr (-2.7) | -7.0%/yr (-2.5) | -2.9%/yr (-0.9) |
-| Top decile vs RSP | +0.3%/yr | +0.3%/yr | -0.7%/yr |
-| Top decile vs SPY | -2.5%/yr | -2.6%/yr | -3.6%/yr |
+| Rank IC (t) | -0.027 (-1.1) | -0.027 (-1.3) | +0.012 (+0.6) |
+| Spread top minus bottom decile (t) | -7.4%/yr (-2.7) | -7.3%/yr (-2.7) | -3.0%/yr (-1.0) |
+| Top decile vs RSP | +0.3%/yr | -0.1%/yr | -0.8%/yr |
+| Top decile vs SPY | -2.5%/yr | -3.1%/yr | -3.7%/yr |
 
 Reading: the v1.1 model changes alone (peer groups for financials, earnings surprise, macro as context
 only) barely move the results; almost all of the change comes from the survivorship-corrected
 universe. Neither version shows a reliable edge, so the tool labels the deciles "top-ranked /
 bottom-ranked" and presents the ranking as a structured screen, not a forecast. 1/3/12-month ICs are all
-near zero (t 0.2 / 0.3 / 0.5). The macro overlay failed its pre-set rule (it cost 0.6 pt/yr of spread
-and 0.005 of IC), so the stress score is now shown as context only. Today's ranking: 492 of 495
+near zero (t 0.2 / 0.3 / 0.6). The macro overlay failed its pre-set rule (it cost 0.75 pt/yr of spread
+and 0.0045 of IC), so the stress score is now shown as context only. Today's ranking: 495 of 495
 eligible stocks scored, verification PASS (29/29). Decisions: `docs/decision-log-v1.1.md`.
 
 ## Credits
