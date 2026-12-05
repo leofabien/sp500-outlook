@@ -19,5 +19,5 @@ page, so the dashboard renders without internet access.
 **Run alone:** `python scripts/build_deliverables.py --run runs/<date> [--finalize]`.
 
 **First test (5 Dec 2026):** 4 files built in ~3 s; dashboard rendered headless in light and dark
-mode with no console error; Excel has 11 sheets; memo lists the top/bottom 15 with drivers, the
+mode with no console error; Excel has 10 sheets (11 after --finalize); memo lists the top/bottom 15 with drivers, the
 4-variant backtest table and 10 validated news items.
